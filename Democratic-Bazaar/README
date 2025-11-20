@@ -1,0 +1,418 @@
+# Decentralized Commerce Collective Smart Contract
+
+A governance-driven marketplace built on the Stacks blockchain where members collaboratively manage an online store through democratic decision-making, shared treasury management, and transparent commerce operations.
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Contract Functions](#contract-functions)
+- [Governance System](#governance-system)
+- [Treasury Management](#treasury-management)
+- [Security Considerations](#security-considerations)
+
+## Overview
+The Decentralized Commerce Collective is a smart contract that enables a community-owned and operated marketplace. Members pool resources, vote on decisions, and share in the success of the collective through democratic governance and transparent operations.
+
+### Key Concepts
+- **Membership-Based**: Only registered members can list products and participate in governance
+- **Democratic Governance**: All major decisions require member voting
+- **Shared Treasury**: Membership fees and marketplace commissions fund collective initiatives
+- **Transparent Commerce**: All transactions and operations are recorded on-chain
+
+## Features
+###  Marketplace Operations
+- List products for sale with descriptions and pricing
+- Purchase items directly from sellers
+- Track order fulfillment status
+- Manage inventory levels
+- Automated commission collection (2% of sales)
+
+###  Democratic Governance
+- Create and vote on proposals
+- Treasury fund allocation
+- Membership fee adjustments
+- Collective decision-making with weighted voting
+- Time-bound voting periods (~24 hours)
+
+###  Treasury Management
+- Shared treasury funded by membership fees
+- Marketplace commission collection
+- Governed withdrawal system
+- Transparent balance tracking
+
+###  Membership System
+- Join with membership fee (1 STX)
+- Voting power allocation (100 tokens per member)
+- Member-exclusive features
+- Voluntary exit option
+
+## Architecture
+
+### Constants
+
+```clarity
+- Membership Cost: 1,000,000 microSTX (1 STX)
+- Voting Period: 144 blocks (~24 hours)
+- Quorum Threshold: 51%
+- Initial Voting Power: 100 tokens
+- Commission Rate: 2% (1/50th of sale price)
+```
+
+### Data Structures
+
+#### Member Registry
+Tracks membership status and voting power for all participants.
+
+#### Inventory Items
+Stores product listings with seller information, pricing, and availability.
+
+#### Purchase Orders
+Records all customer orders with fulfillment status and payment details.
+
+#### Governance Proposals
+Manages democratic proposals including votes and execution status.
+
+#### Vote Records
+Prevents duplicate voting and tracks participation.
+
+## Getting Started
+
+### Prerequisites
+
+- [Clarinet](https://github.com/hirosystems/clarinet) - Stacks smart contract development tool
+- [Stacks Wallet](https://www.hiro.so/wallet) - For interacting with the contract
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd decentralized-commerce-collective
+```
+
+2. Install Clarinet (if not already installed):
+```bash
+# On macOS
+brew install clarinet
+
+# On other platforms, follow instructions at:
+# https://docs.hiro.so/clarinet/installation
+```
+
+3. Check the contract:
+```bash
+clarinet check
+```
+
+4. Run tests:
+```bash
+clarinet test
+```
+
+### Deployment
+
+Deploy to testnet:
+```bash
+clarinet integrate
+```
+
+Deploy to mainnet:
+```bash
+# Configure your deployment settings in Clarinet.toml
+clarinet deploy --mainnet
+```
+
+## Contract Functions
+
+### Membership Management
+
+#### `join-collective()`
+Join the collective by paying the membership fee.
+
+**Returns:** `(response bool uint)`
+
+**Example:**
+```clarity
+(contract-call? .democratic-commerce join-collective)
+```
+
+#### `leave-collective()`
+Voluntarily exit the collective (forfeits membership fee).
+
+**Returns:** `(response bool uint)`
+
+---
+
+### Marketplace Functions
+
+#### `add-product-listing(product-name, product-description, price-per-unit, quantity-in-stock)`
+List a new product for sale (members only).
+
+**Parameters:**
+- `product-name` (string-ascii 50): Name of the product
+- `product-description` (string-ascii 200): Detailed description
+- `price-per-unit` (uint): Price in microSTX
+- `quantity-in-stock` (uint): Available quantity
+
+**Returns:** `(response uint uint)` - Returns new item ID on success
+
+**Example:**
+```clarity
+(contract-call? .democratic-commerce add-product-listing 
+  "Organic Coffee" 
+  "Premium organic coffee beans from sustainable farms"
+  u5000000
+  u100)
+```
+
+#### `update-product-stock(item-identifier, new-quantity)`
+Update the stock quantity for your listing.
+
+**Parameters:**
+- `item-identifier` (uint): Product ID
+- `new-quantity` (uint): New stock level
+
+**Returns:** `(response bool uint)`
+
+#### `deactivate-product-listing(item-identifier)`
+Remove your product from active listings.
+
+**Parameters:**
+- `item-identifier` (uint): Product ID
+
+**Returns:** `(response bool uint)`
+
+#### `place-order(item-identifier, quantity-to-order)`
+Purchase items from the marketplace.
+
+**Parameters:**
+- `item-identifier` (uint): Product ID
+- `quantity-to-order` (uint): Quantity to purchase
+
+**Returns:** `(response uint uint)` - Returns order ID on success
+
+**Example:**
+```clarity
+(contract-call? .democratic-commerce place-order u1 u5)
+```
+
+#### `update-order-status(order-identifier, new-status-value)`
+Update order fulfillment status (seller only).
+
+**Parameters:**
+- `order-identifier` (uint): Order ID
+- `new-status-value` (string-ascii 20): Status (e.g., "shipped", "delivered")
+
+**Returns:** `(response bool uint)`
+
+---
+
+### Governance Functions
+
+#### `create-proposal(title, description, action-type, recipient, amount, product-details)`
+Submit a new governance proposal (members only).
+
+**Parameters:**
+- `title-of-proposal` (string-ascii 100): Proposal title
+- `description-of-proposal` (string-ascii 500): Detailed description
+- `proposal-action-type` (string-ascii 20): Type ("treasury-withdrawal", "membership-fee", "add-item", "general")
+- `recipient-principal` (optional principal): Recipient address for withdrawals
+- `withdrawal-amount` (optional uint): Amount for treasury withdrawals
+- `new-product-details` (optional): Product data for "add-item" proposals
+
+**Returns:** `(response uint uint)` - Returns proposal ID on success
+
+**Example:**
+```clarity
+(contract-call? .democratic-commerce create-proposal
+  "Fund Marketing Campaign"
+  "Allocate 10 STX for social media marketing to grow the collective"
+  "treasury-withdrawal"
+  (some 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+  (some u10000000)
+  none)
+```
+
+#### `vote-on-proposal(proposal-identifier, vote-in-favor)`
+Cast your vote on an active proposal (members only).
+
+**Parameters:**
+- `proposal-identifier` (uint): Proposal ID
+- `vote-in-favor` (bool): true for yes, false for no
+
+**Returns:** `(response bool uint)`
+
+**Example:**
+```clarity
+(contract-call? .democratic-commerce vote-on-proposal u1 true)
+```
+
+#### `execute-proposal(proposal-identifier)`
+Execute a passed proposal after voting period ends.
+
+**Parameters:**
+- `proposal-identifier` (uint): Proposal ID
+
+**Returns:** `(response bool uint)`
+
+---
+
+### Read-Only Functions
+
+#### `get-product-details(item-identifier)`
+Retrieve product information.
+
+#### `get-order-details(order-identifier)`
+Retrieve order information.
+
+#### `get-proposal-details(proposal-identifier)`
+Retrieve proposal information.
+
+#### `check-membership(user-principal)`
+Check if an address is a member.
+
+#### `get-treasury-balance()`
+View current treasury balance.
+
+#### `get-membership-fee()`
+Get current membership cost.
+
+#### `get-voting-power(user-principal)`
+Check voting power of a member.
+
+---
+
+### Administrative Functions
+
+#### `set-membership-fee(new-fee-amount)`
+Adjust membership cost (admin only).
+
+#### `set-voting-period(new-duration-blocks)`
+Modify voting duration (admin only).
+
+#### `emergency-pause()`
+Emergency pause function (admin only).
+
+## Governance System
+### Proposal Types
+
+1. **Treasury Withdrawal**: Allocate funds from collective treasury
+2. **Membership Fee**: Adjust the cost to join
+3. **Add Item**: Collectively list a new product
+4. **General**: Other collective decisions
+
+### Voting Process
+
+1. **Proposal Creation**: Any member can create a proposal
+2. **Voting Period**: 144 blocks (~24 hours) for members to vote
+3. **Vote Weighting**: Each member has 100 voting tokens
+4. **Execution**: If votes in favor > votes against, proposal passes
+5. **Implementation**: Anyone can trigger execution after voting ends
+
+### Quorum Requirements
+
+- Minimum 51% of votes required (configurable)
+- Simple majority (more yes than no) passes proposals
+- No minimum participation requirement
+
+## Treasury Management
+
+### Revenue Sources
+
+1. **Membership Fees**: 1 STX per new member
+2. **Marketplace Commission**: 2% of all sales
+
+### Fund Allocation
+
+- Governed by member proposals
+- Requires majority vote approval
+- Transparent on-chain tracking
+- Automated execution after vote passes
+
+### Use Cases
+
+- Marketing campaigns
+- Platform improvements
+- Member rewards
+- Operational expenses
+- Community initiatives
+
+## Security Considerations
+### Access Control
+
+-  Member-only product listings
+-  Seller-only inventory management
+-  Seller-only order status updates
+-  Admin-only configuration changes
+-  Governance-controlled treasury access
+
+### Input Validation
+
+-  Non-empty string validation
+-  Positive amount validation
+-  Valid ID range checks
+-  Action type verification
+-  Optional parameter validation
+
+### Anti-Abuse Mechanisms
+
+-  One vote per member per proposal
+-  Time-bound voting periods
+-  Duplicate vote prevention
+-  Stock availability checks
+-  Sufficient fund verification
+
+### Known Limitations
+-  No refund mechanism for purchases
+-  No dispute resolution system
+-  Emergency pause not fully implemented
+-  No member removal by governance
+-  Fixed commission rate (2%)
+
+## Error Codes
+
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | ERROR-UNAUTHORIZED-ACCESS | Action requires specific permissions |
+| u101 | ERROR-MEMBERSHIP-REQUIRED | Action requires active membership |
+| u102 | ERROR-INSUFFICIENT-FUNDS | Not enough STX for transaction |
+| u103 | ERROR-ITEM-NOT-FOUND | Product doesn't exist |
+| u104 | ERROR-PURCHASE-ORDER-NOT-FOUND | Order doesn't exist |
+| u105 | ERROR-GOVERNANCE-PROPOSAL-NOT-FOUND | Proposal doesn't exist |
+| u106 | ERROR-DUPLICATE-VOTE-ATTEMPT | Already voted on this proposal |
+| u107 | ERROR-VOTING-PERIOD-EXPIRED | Voting has ended |
+| u108 | ERROR-PROPOSAL-INACTIVE | Proposal is not active |
+| u109 | ERROR-INVALID-AMOUNT | Amount must be positive |
+| u110 | ERROR-INVENTORY-INSUFFICIENT | Not enough stock |
+| u111 | ERROR-ALREADY-MEMBER | Already a member |
+| u112 | ERROR-ITEM-UNAVAILABLE | Product is deactivated |
+| u113 | ERROR-TREASURY-TRANSFER-FAILED | Treasury transfer failed |
+| u114 | ERROR-INVALID-RECIPIENT | Invalid recipient address |
+| u115 | ERROR-MISSING-WITHDRAWAL-AMOUNT | No amount specified |
+| u116 | ERROR-PROPOSAL-EXECUTION-FAILED | Proposal didn't pass |
+| u117 | ERROR-INVALID-STRING | Empty or invalid string |
+| u118 | ERROR-INVALID-PRICE | Price must be positive |
+
+## Roadmap
+### Phase 1 (Current)
+-  Basic marketplace functionality
+-  Membership system
+-  Governance framework
+-  Treasury management
+
+### Phase 2 (Planned)
+-  Reputation system
+-  Dispute resolution
+-  Refund mechanism
+-  Multi-signature treasury
+-  Tiered membership levels
+
+### Phase 3 (Future)
+-  NFT integration for products
+-  Escrow service
+-  Cross-chain compatibility
+-  Mobile app interface
+-  Advanced analytics
